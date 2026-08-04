@@ -1,0 +1,6 @@
+{
+  "area.ax.detect_done": "Suppression(%s):Progress One",
+  "area.ax.state_2": "Suppression(%s):Progress Two",
+  "area.ax.state_3": "Suppression(%s):Progress Three",
+  "area.ax.done": "Suppression(%s):Done"
+}
