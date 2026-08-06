@@ -1,6 +1,15 @@
 {
+  "state.ax.2.name": "阶段-1",
+  "state.ax.3.name": "阶段-2",
+  "state.ax.4.name": "阶段-3",
+  "state.ax.9.name": "压制",
+
   "area.ax.detect_done": "压制（%s）：进度一",
   "area.ax.state_2": "压制（%s）：进度二",
   "area.ax.state_3": "压制（%s）：进度三",
-  "area.ax.done": "压制（%s）：已形成"
+  "area.ax.done": "压制（%s）：已形成",
+
+  "command.ax.reload.success": "配置重载完成",
+
+  "bossbar.ax.name": "%s : %s : %s"
 }

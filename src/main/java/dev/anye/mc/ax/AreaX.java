@@ -13,7 +13,7 @@ import org.slf4j.Logger;
 public class AreaX {
 	public static final String MOD_ID = "ax";
 	public static final Logger LOGGER = LogUtils.getLogger();
-	public static final String CONFIG_DIR = _File.getFileFullPathWithRun("config", "NekoUI");
+	public static final String CONFIG_DIR = _File.getFileFullPathWithRun("config", "AreaX");
 	static {
 
 		_File.checkAndCreateDir(CONFIG_DIR);

@@ -1,19 +1,21 @@
 package dev.anye.mc.ax.event;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.logging.LogUtils;
 import dev.anye.mc.ax.AreaX;
 import dev.anye.mc.ax.register.DataRegister;
 import dev.anye.mc.ax.suppress.Suppress;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
@@ -24,19 +26,44 @@ public class Events {
 	@SubscribeEvent
 	public static void regCommand(RegisterCommandsEvent event) {
 		event.getDispatcher().register(Commands.literal("ax")
+				.then(Commands.literal("reload")
+						.executes(context -> {
+							Suppress.reloadConfig();
+							context.getSource().sendSuccess(()-> Component.translatable("command.ax.reload.success"),false);
+							return 1;
+						})
+				)
 				.then(Commands.literal("debug")
 						.then(Commands.literal("inquiry")
 										.executes(context -> {
 											if (context.getSource().getLevel() instanceof ServerLevel serverLevel && serverLevel.hasData(DataRegister.SUPPRESS)) {
-												serverLevel.getData(DataRegister.SUPPRESS).inquiry(null);
+												serverLevel.getData(DataRegister.SUPPRESS).inquiry(context.getSource().getPlayer());
 											}
 											return 1;
 										})
 						)
+						.then(Commands.literal("point")
+								.then(Commands.argument("point", IntegerArgumentType.integer())
+										.executes(context -> {
+											if (context.getSource().getLevel() instanceof ServerLevel serverLevel && serverLevel.hasData(DataRegister.SUPPRESS)) {
+												serverLevel.getData(DataRegister.SUPPRESS).point(context.getSource().getPlayer(),IntegerArgumentType.getInteger(context,"point"));
+											}
+											return 1;
+										})
+								)
+						)
+						.then(Commands.literal("clear")
+								.executes(context -> {
+									if (context.getSource().getLevel() instanceof ServerLevel serverLevel && serverLevel.hasData(DataRegister.SUPPRESS)) {
+										serverLevel.getData(DataRegister.SUPPRESS).clear(serverLevel);
+									}
+									return 1;
+								})
+						)
 				)
 		);
 	}
-
+		/*
 	@SubscribeEvent
 	public static void onStart(ServerStartedEvent event){
 		event.getServer().getAllLevels().forEach(serverLevel -> {
@@ -44,6 +71,22 @@ public class Events {
 				serverLevel.setData(DataRegister.SUPPRESS,new Suppress());
 			}
 		});
+	}
+
+		 */
+
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public static void onLevel(EntityJoinLevelEvent event){
+		if (event.getEntity() instanceof ServerPlayer serverPlayer){
+			if (!serverPlayer.level().hasData(DataRegister.SUPPRESS)){
+				serverPlayer.level().setData(DataRegister.SUPPRESS,new Suppress());
+			}
+		}else if (event.getEntity() instanceof LivingEntity livingEntity && event.getLevel() instanceof ServerLevel serverLevel && serverLevel.hasData(DataRegister.SUPPRESS)) {
+			Suppress suppress = serverLevel.getData(DataRegister.SUPPRESS);
+			if (suppress.onSpawn(livingEntity.getType(), livingEntity.blockPosition())) {
+				event.setCanceled(true);
+			} else suppress.onSpawn(event.getEntity());
+		}
 	}
 
 	@SubscribeEvent
@@ -59,23 +102,23 @@ public class Events {
 			serverLevel.getData(DataRegister.SUPPRESS).onKilled(event.getSource().getEntity(),event.getEntity());
 	}
 
+		/*
 	@SubscribeEvent
 	public static void onSpawn(MobSpawnEvent.SpawnPlacementCheck event){
+		LOGGER.debug("spawn");
 		if (event.getLevel() instanceof ServerLevel serverLevel
 				&& serverLevel.hasData(DataRegister.SUPPRESS)
 				&& serverLevel.getData(DataRegister.SUPPRESS).onSpawn(event.getEntityType(),event.getPos())) {
-
+			LOGGER.debug("ban spawn");
 			event.setResult(MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
 		}
+
 	}
+
 	@SubscribeEvent
-	public static void onSpawn(EntityJoinLevelEvent event){
-		if (event.getLevel() instanceof ServerLevel serverLevel
-				&& serverLevel.hasData(DataRegister.SUPPRESS)
-				) {
-			serverLevel.getData(DataRegister.SUPPRESS).onSpawn(event.getEntity());
-		}
+	public static void onSpawn(FinalizeSpawnEvent event){
 	}
+		 */
 
 
 }

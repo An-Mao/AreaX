@@ -7,12 +7,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -28,6 +30,9 @@ public class Suppress {
 		load(nbt);
 	}
 
+	public static void reloadConfig(){
+		config.reload();
+	}
 	public void onKilled(Entity killer, LivingEntity killed){
 		config.ifPresent(data -> {
 			if (killed instanceof ServerPlayer k) {
@@ -37,6 +42,7 @@ public class Suppress {
 					boolean r = false;
 					for (Area area : areas) {
 						r = area.playerKiller(serverPlayer, killed);
+						if (r) break;
 					}
 					if (!r && areas.size() < data.levelLimit()) {
 						Area area = new Area(data);
@@ -46,7 +52,6 @@ public class Suppress {
 				}
 
 			}
-
 		});
 	}
 
@@ -69,19 +74,34 @@ public class Suppress {
 		if (serverPlayer == null){
 			areas.forEach(area -> LOGGER.debug("areas => {}",area));
 		}else {
+			boolean[] has = {false};
 			areas.forEach(area -> {
-				if (area.include(serverPlayer.position())) LOGGER.debug("{}",area);
+				if (area.include(serverPlayer.blockPosition())) {
+					has[0] = true;
+					serverPlayer.sendSystemMessage(Component.literal(area.toString()));
+				}
 			});
+			if (!has[0]){
+				areas.forEach(area -> {
+					if (area.inPlayers(serverPlayer.getStringUUID())) {
+						serverPlayer.sendSystemMessage(Component.literal(area.toString()));
+					}
+				});
+			}
+
 		}
 	}
 
 	public void load(CompoundTag nbt){
 		config.ifPresent(data -> {
+			areas.clear();
 			nbt.getList("areas").ifPresent(tags -> {
 				for (int i = 0;i < tags.size();i ++){
-					Area area = new Area(data);
-					tags.getCompound(i).ifPresent(area::load);
-					areas.add(area);
+					tags.getCompound(i).ifPresent(compoundTag -> {
+						Area area = new Area(data);
+						area.load(compoundTag);
+						areas.add(area);
+					});
 				}
 			});
 		});
@@ -96,6 +116,32 @@ public class Suppress {
 	}
 
 	public void tick(ServerLevel serverLevel) {
-		areas.removeIf(Area::tick);
+		areas.removeIf(area -> area.tick(serverLevel));
+	}
+
+	public void point(@Nullable ServerPlayer serverPlayer, int point) {
+		if (serverPlayer != null){
+			boolean[] has = {false};
+			areas.forEach(area -> {
+				if (area.include(serverPlayer.blockPosition())) {
+					has[0] = true;
+					area.addPoint(serverPlayer,point);
+					serverPlayer.sendSystemMessage(Component.literal(area.toString()));
+				}
+			});
+			if (!has[0]){
+				areas.forEach(area -> {
+					if (area.inPlayers(serverPlayer.getStringUUID())) {
+						area.addPoint(serverPlayer,point);
+						serverPlayer.sendSystemMessage(Component.literal(area.toString()));
+					}
+				});
+			}
+
+		}
+	}
+
+	public void clear(ServerLevel serverLevel) {
+		areas.removeIf(area -> area.remove(serverLevel.getServer()));
 	}
 }
