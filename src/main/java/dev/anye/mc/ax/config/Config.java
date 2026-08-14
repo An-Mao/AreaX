@@ -33,8 +33,6 @@ public class Config extends _JsonConfig<Config.Data> {
 			int radius,
 			int space,
 			int levelLimit,
-			int point,
-			int bossPoint,
 			int detectCount,
 			long detectOutTime,
 			int level_1_point,
@@ -48,7 +46,6 @@ public class Config extends _JsonConfig<Config.Data> {
 			int level_3_probability,
 			long duration,
 			int doneProbability,
-			int playerPoint,
 			List<Reward> rewards,
 			List<Effect> effects
 	){
@@ -56,8 +53,6 @@ public class Config extends _JsonConfig<Config.Data> {
 				128,
 				128,
 				3,
-				1,
-				5,
 				100,
 				12000,
 				300,
@@ -71,7 +66,6 @@ public class Config extends _JsonConfig<Config.Data> {
 				65,
 				120000,
 				90,
-				10,
 				List.of(
 						new Reward(Items.IRON_INGOT,10,20,50),
 						new Reward(Items.DIAMOND,2,2,100),
