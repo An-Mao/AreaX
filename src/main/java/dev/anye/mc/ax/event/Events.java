@@ -26,9 +26,10 @@ public class Events {
 	@SubscribeEvent
 	public static void regCommand(RegisterCommandsEvent event) {
 		event.getDispatcher().register(Commands.literal("ax")
+				.requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
 				.then(Commands.literal("reload")
 						.executes(context -> {
-							Suppress.reloadConfig();
+							Suppress.reloadConfig(context.getSource().getServer());
 							context.getSource().sendSuccess(()-> Component.translatable("command.ax.reload.success"),false);
 							return 1;
 						})

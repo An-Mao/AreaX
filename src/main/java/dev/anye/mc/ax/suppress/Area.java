@@ -117,7 +117,6 @@ public class Area{
 			int maxX = Math.max(bounds.maxX(),kx);
 			int maxY = Math.max(bounds.maxY(),ky);
 
-
 			if (Math.max(maxX - minX,maxY - minY) >> 1 < data.radius()){
 				addPoint(serverPlayer, getEntityPoint(serverPlayer,killed));
 				bounds.set(minX,minY,maxX,maxY);
@@ -216,11 +215,11 @@ public class Area{
 	public boolean tick(ServerLevel serverLevel){
 		if (point < 1) return true;
 		nowTick ++;
-		if (state == State.DONE){
-			doneTick(serverLevel);
-		}
 		if (state.getStage() > 1){
 			bossEvent = bossBar(serverLevel,getID());
+		}
+		if (state == State.DONE){
+			doneTick(serverLevel);
 		}
 		return nowTick - lastTick > getOutTime();
 	}
@@ -420,6 +419,7 @@ public class Area{
 				bossEvent.setMax((int) this.data.duration());
 			}
 			bossEvent.setValue((int) (bossEvent.max() - (nowTick - lastTick)));
+			bossEvent.setName(name());
 		}
 	}
 
@@ -437,7 +437,7 @@ public class Area{
 	}
 
 	public Component name(){
-		return Component.translatable("bossbar.ax.name", Component.translatable(getStateName()).getString(), "x:" + bounds.centerX() + " z:" + bounds.centerY(), point);
+		return Component.translatable("bossbar.ax.name", Component.translatable(getStateName()).getString(), "x:" + bounds.centerX() + " z:" + bounds.centerY(), state == State.DONE ? getOutTime() - nowTick + lastTick : point );
 	}
 
 

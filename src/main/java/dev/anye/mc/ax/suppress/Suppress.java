@@ -4,11 +4,13 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import dev.anye.core.other._Transfer;
 import dev.anye.mc.ax.config.Config;
+import dev.anye.mc.ax.register.DataRegister;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -31,20 +33,32 @@ public class Suppress {
 		load(nbt);
 	}
 
-	public static void reloadConfig(){
+	public void reload(){
+		config.ifPresent(data -> {
+			areas.forEach(area -> area.setData(data));
+		});
+	}
+
+	public static void reloadConfig(MinecraftServer server){
 		config.reload();
+		server.getAllLevels().forEach(serverLevel -> {
+			if (serverLevel.hasData(DataRegister.SUPPRESS)){
+				serverLevel.getData(DataRegister.SUPPRESS).reload();
+			}
+		});
 	}
 	public void onKilled(Entity killer, LivingEntity killed){
 		if (killer instanceof ServerPlayer serverPlayer) {
 			_Transfer<Area.Result> transfer = new _Transfer<>(Area.Result.NONE);
 			areas.removeIf(area -> {
-				if (transfer.get().v() > 4)
-					return area.playerKiller(serverPlayer, killed,transfer);
+				if (transfer.get().v() > 4) {
+					return area.playerKiller(serverPlayer, killed, transfer);
+				}
 				return false;
 			});
 
 			transfer.ifPresent(result -> {
-				if (result == Area.Result.OUT) {
+				if (result.v() > 4) {
 					createArea(serverPlayer, killed);
 				}
 			});
